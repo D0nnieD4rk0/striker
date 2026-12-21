@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Striker terminal</title>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="13" fill="#1c242b" stroke="#38434b"/>
+  <path d="M15 16h9l16 16-16 16h-9l16-16Z" fill="#e1e7e7"/>
+  <path d="M39 19h9v26h-9v-8l5-5-5-5Z" fill="#bfa581"/>
+</svg>

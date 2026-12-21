@@ -1,0 +1,9 @@
+if [[ -r ~/.bashrc ]]; then
+    builtin source ~/.bashrc
+fi
+if [[ -n ${STRIKER_HISTORY_HELPER-} && ${STRIKER_HISTORY_PID-} == "$$" ]]; then
+    if builtin enable -f "$STRIKER_HISTORY_HELPER" striker_history 2>/dev/null; then
+        builtin striker_history 2>/dev/null || :
+    fi
+fi
+unset STRIKER_HISTORY_HELPER

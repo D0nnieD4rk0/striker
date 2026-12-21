@@ -1,0 +1,59 @@
+# Copy to ~/.config/striker/striker.toml (or $XDG_CONFIG_HOME/striker/striker.toml).
+# Striker reloads this file and its imports after saves. Invalid edits keep the last good settings.
+[general]
+import = []
+
+[window]
+decorations = "none"
+# Background alpha: 0 = transparent, 255 = opaque. Glyph ink stays opaque.
+opacity = 128
+# Minimum padding in pixels per side; the grid is centered in the window.
+# Each axis defaults to 8; valid range: 0–256.
+# padding = { x = 12, y = 6 }
+# Echoed typing: "bounce", "pop", "fade", or "off".
+typing_animation = "bounce"
+cursor_animation = "neovide"
+cursor_animation_strength = "strong"
+cursor_shape = "beam"
+
+[terminal]
+# Allow apps to request desktop notifications via OSC 9 and OSC 777.
+notifications = true
+
+[scrolling]
+# Saved display rows after wrapping (integer 0 to 10000, default 2000; 0 disables).
+# At 100 columns, 2000 full rows cost about 8 MiB and 10000 about 40 MiB.
+# Wider windows use more memory; short rows may use less. Resize uses temporary space.
+history = 2000
+# Scrollback lines per mouse wheel tick (integer 1 to 100, default 3).
+# Does not affect app mouse reports, continuous touchpad scrolling, or Shift+PageUp/Down.
+lines_per_tick = 3
+
+[selection]
+# Ctrl+Shift+C copies the selection. Set true to also copy on mouse release.
+copy_on_select = false
+
+[font]
+# Points at 96 logical DPI (7.2–24). Ctrl+0 restores this size after zooming.
+size = 12.0
+# Optional installed face. Omit to keep the default Fontconfig lookup (or STRIKER_FONT).
+# normal = { family = "Liberation Mono", style = "Regular" }
+# Missing style settings are discovered in the normal face's family when available.
+# bold = { family = "Liberation Mono", style = "Bold" }
+# italic = { family = "Liberation Mono", style = "Italic" }
+# bold_italic = { family = "Liberation Mono", style = "Bold Italic" }
+# Or use a scalable font file instead of normal. Paths are relative to this config file.
+# path = "/path/to/your/monospace.ttf"
+
+# Ctrl+Shift+H requests up to 128 recent commands (64 KiB) on demand.
+# Automatic for interactive fish 4 and non-login Bash launched by Striker
+# with normal startup files. Bash needs matching loadable builtin headers
+# at build time and Readline. Keep the helpers beside the executable.
+# Type to filter recent entries, Up/Down to navigate, Esc to cancel. Enter
+# inserts literal text at your cursor without replacing the draft or running
+# it. Another Enter at the shell runs the edited line as usual.
+# Fish uses its active history list (which includes saved sessions); Bash
+# shows saved entries from its current HISTFILE, including custom names.
+# Bash's unsaved entries aren't listed until Bash writes them. Private fish,
+# disabled history, non-shell programs and unsupported editor states show
+# no entries. Ctrl+Shift+J remains Jobs.
