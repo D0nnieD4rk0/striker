@@ -1,7 +1,5 @@
 # Striker
 
-the fastest terminal with the most amount of soul
-
 [Why make Striker ?](#why-bother-making-another-terminal-emulator-) · [Details](#technical-details) · [Install/build](#install) · [Configuration](#configuration)
 
 ## Why bother making another terminal emulator ?
