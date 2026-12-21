@@ -102,4 +102,4 @@ Use a font you have installed, or leave out `normal` to use the default. Changes
 
 </details>
 
-[Example config](striker.toml) · [Apache 2.0](LICENSE) · Copyright 2026 Alexander Raill
+[Example config](examples/striker.toml) · [Apache 2.0](LICENSE) · Copyright 2026 Alexander Raill

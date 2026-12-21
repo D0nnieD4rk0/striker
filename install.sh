@@ -13,7 +13,9 @@ link=../$lib/striker
 programs='striker libstriker_native.so striker-history-fish'
 bash_files='history-bash.rc striker-history-bash.so'
 data="history.fish $bash_files"
-assets=.
+icon_source=assets/striker.svg
+config_source=examples/striker.toml
+license_source=LICENSE
 payload=.
 asset=striker-linux-x86_64.tar.zst
 url=https://github.com/D0nnieD4rk0/striker/releases/latest/download/$asset
@@ -43,9 +45,9 @@ install_root() {
 entries() {
     for member in $programs; do "$1" "$lib/$member" 755 "$payload/$member"; done
     for member in $data; do "$1" "$lib/$member" 644 "$payload/$member"; done
-    "$1" "$icon" 644 "$assets/striker.svg"
-    "$1" "$doc/LICENSE" 644 "$assets/LICENSE"
-    "$1" "$doc/striker.toml" 644 "$assets/striker.toml"
+    "$1" "$icon" 644 "$icon_source"
+    "$1" "$doc/LICENSE" 644 "$license_source"
+    "$1" "$doc/striker.toml" 644 "$config_source"
     "$1" "$desktop" desktop
     "$1" bin/striker link
 }
@@ -123,7 +125,9 @@ fetch_payload() {
         END { if (NR != count) exit 1 }
     ' "$work/members" || fail 'Archive must contain exactly the expected flat regular files'
     payload=$work/payload
-    assets=$payload
+    icon_source=$payload/striker.svg
+    config_source=$payload/striker.toml
+    license_source=$payload/LICENSE
     mkdir -- "$payload"
     tar --extract --no-same-owner --no-same-permissions --file "$work/payload.tar" \
         --directory "$payload" -- $names

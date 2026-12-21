@@ -58,25 +58,25 @@ $(BUILD)/%-protocol.c: $(BUILD)/%.xml
 PROTO := $(addprefix $(BUILD)/,xdg-shell-protocol.c linux-dmabuf-protocol.c)
 HEADERS := $(addprefix $(BUILD)/,xdg-shell-client.h linux-dmabuf-client.h)
 
-$(BUILD)/config.o: config.cc native.h Makefile | $(BUILD)
+$(BUILD)/config.o: src/config.cc src/native.h Makefile | $(BUILD)
 	$(CXX) $(CXXFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c++17 -fPIC $$(pkg-config --cflags tomlplusplus) -c $< -o $@
 
-$(BUILD)/libstriker_native.so: pty.c notify.c gpu.c view.c parking.c history-link.c history-link.h native.h $(HEADERS) $(PROTO) $(BUILD)/config.o Makefile
-	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 -fPIC -shared -Wl,-z,defs $(LINK_PROFILE) -I$(BUILD) $(shell pkg-config --cflags $(PKGS)) pty.c notify.c gpu.c view.c parking.c history-link.c $(PROTO) $(BUILD)/config.o -o $@ $(shell pkg-config --libs $(PKGS)) $$(pkg-config --libs tomlplusplus) -lstdc++ -lutil -ldl
+$(BUILD)/libstriker_native.so: src/pty.c src/notify.c src/gpu.c src/view.c src/parking.c src/history-link.c src/history-link.h src/native.h $(HEADERS) $(PROTO) $(BUILD)/config.o Makefile
+	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 -fPIC -shared -Wl,-z,defs $(LINK_PROFILE) -I$(BUILD) $(shell pkg-config --cflags $(PKGS)) src/pty.c src/notify.c src/gpu.c src/view.c src/parking.c src/history-link.c $(PROTO) $(BUILD)/config.o -o $@ $(shell pkg-config --libs $(PKGS)) $$(pkg-config --libs tomlplusplus) -lstdc++ -lutil -ldl
 
-$(BUILD)/striker-history-fish: history-fish.c history-link.c history-link.h Makefile | $(BUILD)
-	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 $(LINK_PROFILE) history-fish.c history-link.c -o $@
+$(BUILD)/striker-history-fish: src/history-fish.c src/history-link.c src/history-link.h Makefile | $(BUILD)
+	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 $(LINK_PROFILE) src/history-fish.c src/history-link.c -o $@
 
-$(BUILD)/history.fish: history.fish | $(BUILD)
+$(BUILD)/history.fish: src/history.fish | $(BUILD)
 	cp $< $@
 
-$(BUILD)/history-bash.rc: history-bash.rc | $(BUILD)
+$(BUILD)/history-bash.rc: src/history-bash.rc | $(BUILD)
 	cp $< $@
 
-$(BUILD)/striker-history-bash.so: history-bash.c history-link.c history-link.h Makefile | $(BUILD)
-	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 -fPIC -shared $(LINK_PROFILE) $(BASH_CFLAGS) history-bash.c history-link.c -o $@
+$(BUILD)/striker-history-bash.so: src/history-bash.c src/history-link.c src/history-link.h Makefile | $(BUILD)
+	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 -fPIC -shared $(LINK_PROFILE) $(BASH_CFLAGS) src/history-bash.c src/history-link.c -o $@
 
-$(BUILD)/striker: $(PROFILE).goose striker.goose jobs.goose history.goose $(BUILD)/libstriker_native.so Makefile | $(BUILD)/history.fish $(BUILD)/striker-history-fish $(BASH_HISTORY)
+$(BUILD)/striker: src/$(PROFILE).goose src/striker.goose src/jobs.goose src/history.goose $(BUILD)/libstriker_native.so Makefile | $(BUILD)/history.fish $(BUILD)/striker-history-fish $(BASH_HISTORY)
 	@set -eu; $(call scratch,build); \
 	goose=$$(command -v -- "$$GOOSE") || { printf 'Goose executable not found: %s\n' "$$GOOSE" >&2; exit 1; }; \
 	goose=$$(realpath -e -- "$$goose"); \
@@ -86,8 +86,8 @@ ifeq ($(PROFILE),release)
 	$(STRIP) --strip-all $@
 endif
 
-$(BUILD)/test-pointer: test-pointer.c view.c native.h $(HEADERS) $(PROTO)
-	$(CC) $(CFLAGS) -O2 -Wall -Wextra -Werror -std=c11 -I$(BUILD) $(shell pkg-config --cflags wayland-client xkbcommon vterm) $< $(PROTO) -o $@ $(shell pkg-config --libs wayland-client xkbcommon) -ldl
+$(BUILD)/test-pointer: tests/test-pointer.c src/view.c src/native.h $(HEADERS) $(PROTO)
+	$(CC) $(CFLAGS) -O2 -Wall -Wextra -Werror -std=c11 -Isrc -I$(BUILD) $(shell pkg-config --cflags wayland-client xkbcommon vterm) $< $(PROTO) -o $@ $(shell pkg-config --libs wayland-client xkbcommon) -ldl
 
 test: $(BUILD)/test-pointer test-notifications test-flow
 
@@ -109,8 +109,8 @@ test test-flow test-gpu: $(BUILD)/striker
 	    FONTCONFIG_FILE="$$s/no-fonts.conf" STRIKER_FONT="$$s/unavailable.ttf" STRIKER_TEST_FONTLESS=1 timeout 10s $(BUILD)/striker --test-gpu; \
 	fi
 
-$(BUILD)/test-close: test-close.c test-parking.inc test-history.inc test-sync.inc native.h $(PROTO) $(addprefix $(BUILD)/,xdg-shell-server.h linux-dmabuf-server.h xdg-decoration-server.h xdg-decoration-protocol.c)
-	$(CC) $(CFLAGS) -O2 -Wall -Wextra -Werror -std=c11 -I$(BUILD) $$(pkg-config --cflags wayland-server xkbcommon egl glesv2) $< $(PROTO) $(BUILD)/xdg-decoration-protocol.c -o $@ $$(pkg-config --libs wayland-server xkbcommon egl glesv2) -ldl
+$(BUILD)/test-close: tests/test-close.c tests/test-parking.inc tests/test-history.inc tests/test-sync.inc src/native.h $(PROTO) $(addprefix $(BUILD)/,xdg-shell-server.h linux-dmabuf-server.h xdg-decoration-server.h xdg-decoration-protocol.c)
+	$(CC) $(CFLAGS) -O2 -Wall -Wextra -Werror -std=c11 -Isrc -I$(BUILD) $$(pkg-config --cflags wayland-server xkbcommon egl glesv2) $< $(PROTO) $(BUILD)/xdg-decoration-protocol.c -o $@ $$(pkg-config --libs wayland-server xkbcommon egl glesv2) -ldl
 
 test-close test-clipboard test-paste: $(BUILD)/striker $(BUILD)/test-close
 	@set -eu; ulimit -c 0; $(call scratch,close); \
@@ -119,7 +119,7 @@ test-close test-clipboard test-paste: $(BUILD)/striker $(BUILD)/test-close
 	XDG_DATA_HOME="$$s/data" XDG_STATE_HOME="$$s/state" MESA_SHADER_CACHE_DISABLE=true; \
 	timeout 20s "$(abspath $(BUILD)/test-close)" "$(abspath $(BUILD)/striker)" "$$s" $(if $(filter test-clipboard test-paste,$@),$(patsubst test-%,%,$@))
 
-$(BUILD)/test-park-gui: test-park-gui.c $(BUILD)/xdg-shell-client.h $(BUILD)/xdg-shell-protocol.c
+$(BUILD)/test-park-gui: tests/test-park-gui.c $(BUILD)/xdg-shell-client.h $(BUILD)/xdg-shell-protocol.c
 	$(CC) $(CFLAGS) -O2 -Wall -Wextra -Werror -std=c11 -I$(BUILD) $$(pkg-config --cflags wayland-client) $< $(BUILD)/xdg-shell-protocol.c -o $@ $$(pkg-config --libs wayland-client)
 
 test-parking: $(BUILD)/striker $(BUILD)/test-close $(BUILD)/test-park-gui
@@ -153,7 +153,7 @@ test-decorations-client: $(BUILD)/striker
 	if [ ! -f "$(DECOR_TEST_PLUGIN_DIR)/libdecor-cairo.so" ]; then printf '%s\n' 'Decorations: skipped (Cairo plugin unavailable)'; exit 0; fi; \
 	mkdir -p "$$s/plugins"; ln -s "$(DECOR_TEST_PLUGIN_DIR)/libdecor-cairo.so" "$$s/plugins/"; \
 	printf '%s\n' '[window]' 'decorations = "auto"' > "$$s/auto.toml"; \
-	LIBDECOR_PLUGIN_DIR="$$s/plugins" WAYLAND_DEBUG=client sh test-wayland.sh "$(abspath $(BUILD)/striker)" "$$s" 'STRIKER_CSD_OK' \
+	LIBDECOR_PLUGIN_DIR="$$s/plugins" WAYLAND_DEBUG=client sh tests/test-wayland.sh "$(abspath $(BUILD)/striker)" "$$s" 'STRIKER_CSD_OK' \
 	  "$(abspath $(BUILD)/striker)" --config-file "$$s/auto.toml" -e /bin/sh -c 'sleep .25; printf "\\033]2;STRIKER_CSD_OK\\007"; sleep .25'; \
 	if grep -q 'zxdg_toplevel_decoration_v1.*configure(2)' "$$s/wayland.log"; then \
 	  printf '%s\n' 'Decorations: compositor selected server-side; client drawing not exercised'; \
@@ -162,15 +162,15 @@ test-decorations-client: $(BUILD)/striker
 
 test-wayland: $(BUILD)/striker test-close test-clipboard test-paste test-parking test-sync test-title
 	@set -eu; $(call scratch,wayland); \
-	sh test-wayland.sh "$(abspath $(BUILD)/striker)" "$$s"
+	sh tests/test-wayland.sh "$(abspath $(BUILD)/striker)" "$$s"
 
 test-config-scroll: $(BUILD)/striker
 	@set -eu; $(call scratch,config-scroll); \
-	sh "$(abspath test-config.sh)" --scroll-only "$(abspath $(BUILD)/striker)" "$$s" "$(abspath striker.toml)"
+	sh "$(abspath tests/test-config.sh)" --scroll-only "$(abspath $(BUILD)/striker)" "$$s" "$(abspath examples/striker.toml)"
 
 test-config: $(BUILD)/striker test-config-scroll
 	@set -eu; $(call scratch,config); \
-	sh "$(abspath test-config.sh)" "$(abspath $(BUILD)/striker)" "$$s" "$(abspath striker.toml)" "$(abspath test-wayland.sh)"
+	sh "$(abspath tests/test-config.sh)" "$(abspath $(BUILD)/striker)" "$$s" "$(abspath examples/striker.toml)" "$(abspath tests/test-wayland.sh)"
 
 test-notifications: $(BUILD)/striker
 	@set -eu; ulimit -c 0; $(call scratch,notifications); \
@@ -178,7 +178,7 @@ test-notifications: $(BUILD)/striker
 	env -i PATH="$$PATH" HOME="$$s/home" TMPDIR="$$s" XDG_RUNTIME_DIR="$$s" XDG_CONFIG_HOME="$$s/config" \
 	XDG_CACHE_HOME="$$s/cache" XDG_DATA_HOME="$$s/data" XDG_STATE_HOME="$$s/state" \
 	DBUS_SESSION_BUS_ADDRESS="unix:path=$$s/no-session-bus" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$$s/no-system-bus" \
-	LC_ALL=C.UTF-8 timeout 15s $(PYTHON) "$(abspath test-notifications.py)" "$(abspath $(BUILD)/striker)" "$$s"
+	LC_ALL=C.UTF-8 timeout 15s $(PYTHON) "$(abspath tests/test-notifications.py)" "$(abspath $(BUILD)/striker)" "$$s"
 
 test-history: $(BUILD)/striker $(BUILD)/test-close $(BUILD)/history-bash.rc $(BUILD)/striker-history-bash.so
 	@set -eu; ulimit -c 0; $(call scratch,history); \
