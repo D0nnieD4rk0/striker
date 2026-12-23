@@ -53,7 +53,7 @@ Every cell is exactly twice as tall as it is wide. That makes a half block `▀`
 curl -fsSL https://raw.githubusercontent.com/D0nnieD4rk0/striker/main/install.sh | sh
 ```
 
-#### OR
+#### Or
 
 Build from source (it's fast, I promise)
 
