@@ -1,4 +1,10 @@
-# <img src="assets/striker.svg" width="38" height="38" align="top" alt=""> &thinsp;Striker
+<p align="center">
+  <img src="assets/striker.svg" width="120" height="120" alt="">
+</p>
+
+<h1 align="center">Striker</h1>
+
+<p align="center">a wayland terminal unlike any other</p>
 
 [Why make Striker ?](#why-bother-making-another-terminal-emulator-) · [Details](#technical-details) · [Install/build](#install) · [Configuration](#configuration)
 
