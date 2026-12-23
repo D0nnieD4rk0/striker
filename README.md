@@ -1,6 +1,4 @@
-# <img src="assets/striker.svg" width="38" height="38" align="top" alt=""> &thinsp;Striker
-
-a wayland terminal unlike any other
+# <img src="assets/striker.svg" width="38" height="38" align="top" alt=""> &thinsp;Striker<br><sub>A wayland terminal unlike any other</sub>
 
 <br>
 
