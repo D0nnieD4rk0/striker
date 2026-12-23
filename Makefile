@@ -70,11 +70,11 @@ $(BUILD)/striker-history-fish: src/history-fish.c src/history-link.c src/history
 $(BUILD)/history.fish: src/history.fish | $(BUILD)
 	cp $< $@
 
-$(BUILD)/history-bash.rc: src/history-bash.rc | $(BUILD)
+$(BUILD)/history-bash.rc: src/bash/history-bash.rc | $(BUILD)
 	cp $< $@
 
-$(BUILD)/striker-history-bash.so: src/history-bash.c src/history-link.c src/history-link.h Makefile | $(BUILD)
-	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 -fPIC -shared $(LINK_PROFILE) $(BASH_CFLAGS) src/history-bash.c src/history-link.c -o $@
+$(BUILD)/striker-history-bash.so: src/bash/history-bash.c src/history-link.c src/history-link.h Makefile | $(BUILD)
+	$(CC) $(CFLAGS) $(NATIVE_PROFILE) -O2 -Wall -Wextra -Werror -std=c11 -fPIC -shared $(LINK_PROFILE) $(BASH_CFLAGS) -iquote src $< src/history-link.c -o $@
 
 $(BUILD)/striker: src/$(PROFILE).goose src/striker.goose src/jobs.goose src/history.goose $(BUILD)/libstriker_native.so Makefile | $(BUILD)/history.fish $(BUILD)/striker-history-fish $(BASH_HISTORY)
 	@set -eu; $(call scratch,build); \

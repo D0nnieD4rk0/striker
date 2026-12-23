@@ -86,8 +86,7 @@ copy_on_select = true
 
 Use a font you have installed, or leave out `normal` to use the default. Changes apply on save, except `decorations`, which takes effect on the next launch.
 
-<details>
-<summary>Keybindings</summary>
+## Keybindings
 
 | Keys | Action |
 | --- | --- |
@@ -98,6 +97,4 @@ Use a font you have installed, or leave out `normal` to use the default. Changes
 | `Shift+Page Up` / `Shift+Page Down` | Scroll up / down |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in / out / reset |
 
-</details>
-
-[Example config](examples/striker.toml) · [Apache 2.0](LICENSE) · Copyright 2026 Alexander Raill
+[Example config](examples/striker.toml) · [Apache 2.0](LICENSE) · [Bash integration: GPLv3](src/bash/LICENSE) · Copyright 2026 Alexander Raill

@@ -15,7 +15,9 @@ bash_files='history-bash.rc striker-history-bash.so'
 data="history.fish $bash_files"
 icon_source=assets/striker.svg
 config_source=examples/striker.toml
-license_source=LICENSE
+legal_files='LICENSE COPYING.LESSER THIRD_PARTY_NOTICES'
+legal_source=.
+bash_license_source=src/bash/LICENSE
 payload=.
 asset=striker-linux-x86_64.tar.zst
 url=https://github.com/D0nnieD4rk0/striker/releases/latest/download/$asset
@@ -46,7 +48,8 @@ entries() {
     for member in $programs; do "$1" "$lib/$member" 755 "$payload/$member"; done
     for member in $data; do "$1" "$lib/$member" 644 "$payload/$member"; done
     "$1" "$icon" 644 "$icon_source"
-    "$1" "$doc/LICENSE" 644 "$license_source"
+    for member in $legal_files; do "$1" "$doc/$member" 644 "$legal_source/$member"; done
+    "$1" "$doc/LICENSE.bash" 644 "$bash_license_source"
     "$1" "$doc/striker.toml" 644 "$config_source"
     "$1" "$desktop" desktop
     "$1" bin/striker link
@@ -113,7 +116,7 @@ fetch_payload() {
 
     unset TAR_OPTIONS
     zstd -dc -- "$work/$asset" > "$work/payload.tar"
-    names="$programs $data striker.svg LICENSE striker.toml"
+    names="$programs $data striker.svg $legal_files LICENSE.bash striker.toml"
     tar --list --verbose --absolute-names --numeric-owner --quoting-style=c \
         --file "$work/payload.tar" > "$work/members"
     awk -v names="$names" '
@@ -127,7 +130,8 @@ fetch_payload() {
     payload=$work/payload
     icon_source=$payload/striker.svg
     config_source=$payload/striker.toml
-    license_source=$payload/LICENSE
+    legal_source=$payload
+    bash_license_source=$payload/LICENSE.bash
     mkdir -- "$payload"
     tar --extract --no-same-owner --no-same-permissions --file "$work/payload.tar" \
         --directory "$payload" -- $names
