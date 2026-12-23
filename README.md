@@ -20,7 +20,7 @@ Need a shell while your build is still running? Press **Ctrl+Shift+J**, then **P
 
 ### History search
 
-Press **Ctrl+Shift+H** to get a history view.
+Press **Ctrl+Shift+H** to get a history view. Works with interactive fish 4 and non-login Bash.
 
 ![Searching shell history with Ctrl+Shift+H](media/history.png)
 
@@ -49,6 +49,8 @@ Every cell is exactly twice as tall as it is wide. That makes a half block `▀`
 
 ## Install
 
+Linux x86-64, Wayland and glibc 2.38+. The installer needs `curl` and `zstd`.
+
 ```sh
 curl -fsSL https://raw.githubusercontent.com/D0nnieD4rk0/striker/main/install.sh | sh
 ```
@@ -61,6 +63,15 @@ You'll need the [Goose compiler](https://github.com/aardappel/goose) (tested wit
 ```sh
 make install PREFIX="$HOME/.local"
 ```
+
+<details>
+<summary>Build dependencies</summary>
+
+- GNU Make, C11 and C++17 compilers, `pkg-config`, `wayland-scanner` and `wayland-protocols`.
+- Development files for EGL, OpenGL ES 2, FreeType, Fontconfig, libvterm, Wayland, libxkbcommon, libsystemd, GLib and toml++.
+- For Bash history: matching Bash loadable builtin headers and Readline.
+
+</details>
 
 ## Configuration
 
