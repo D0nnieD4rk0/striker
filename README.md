@@ -53,9 +53,8 @@ Every cell is exactly twice as tall as it is wide. That makes a half block `▀`
 curl -fsSL https://raw.githubusercontent.com/D0nnieD4rk0/striker/main/install.sh | sh
 ```
 
-#### Or
 
-Build from source (it's fast, I promise)
+### Build from source (it's fast, I promise)
 
 You'll need the [Goose compiler](https://github.com/aardappel/goose) (tested with v2026.6).
 
