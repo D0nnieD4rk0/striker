@@ -1,4 +1,4 @@
-<p align="center">
+<p align="left">
   <img src="assets/striker.svg" width="64" height="64" alt="">
 </p>
 
