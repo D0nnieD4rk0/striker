@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/striker.svg" width="64" height="64" alt="">
+</p>
+
 # Striker
 
 [Why make Striker ?](#why-bother-making-another-terminal-emulator-) · [Details](#technical-details) · [Install/build](#install) · [Configuration](#configuration)
