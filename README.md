@@ -2,6 +2,8 @@
 
 a wayland terminal unlike any other
 
+<br>
+
 [Why make Striker ?](#why-bother-making-another-terminal-emulator-) · [Details](#technical-details) · [Install/build](#install) · [Configuration](#configuration)
 
 ## Why bother making another terminal emulator ?
