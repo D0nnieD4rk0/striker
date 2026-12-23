@@ -20,7 +20,8 @@ legal_source=.
 bash_license_source=src/bash/LICENSE
 payload=.
 asset=striker-linux-x86_64.tar.zst
-url=https://github.com/D0nnieD4rk0/striker/releases/latest/download/$asset
+releases=https://github.com/D0nnieD4rk0/striker/releases
+url=$releases/latest/download/$asset
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
 
@@ -82,7 +83,10 @@ preview() { printf '%s\n' "$root/$1"; }
 confirm() {
     head -n 1 | tr -c 'yYeEsS\n' '?' | {
         IFS= read -r reply || return 1
-        case $reply in ''|[yY]|[yY][eE][sS]) return 0;; esac
+        case $reply in
+            [yY]|[yY][eE][sS]) return 0;;
+            '') [ "$1" = install ] && return 0;;
+        esac
         return 1
     }
 }
@@ -96,7 +100,7 @@ download() {
 
 fetch_payload() {
     work=$(mktemp -d -- "${TMPDIR:-/tmp}/striker-install.XXXXXXXX")
-    trap 'rm -rf -- "$work"' EXIT
+    trap cleanup EXIT
     trap 'exit 129' HUP
     trap 'exit 130' INT
     trap 'exit 143' TERM
@@ -201,6 +205,248 @@ uninstall_files() {
     rm -- "$receipt"
 }
 
+public_directories() {
+    [ "$(realpath -m -- "$target")" = "$target" ] || fail "Symlink in default install path: $target"
+    plain_directory "$target"
+    directories plain_directory
+}
+
+public_path() {
+    found=$(command -v striker) || return 0
+    case $found in
+        */striker) [ "$(realpath -ms -- "${found%striker}")" = "$root/bin" ] &&
+            [ "$(realpath -m -- "${found%striker}")" = "$root/bin" ] && return 0;;
+    esac
+    fail "Found a foreign or custom Striker on PATH: $found; leaving it unchanged"
+}
+
+read_receipt() {
+    [ ! -L "$1" ] && [ -f "$1" ] && [ "$(stat -c %a -- "$1")" = 644 ] || return 1
+    contents=$({ if cat -- "$1"; then printf '!'; else printf '?'; fi; } | tr -c 'a-zA-Z0-9 ._!/\n-' '?')
+    case $contents in *'
+!') printf '%s' "$contents";; *) return 1;; esac
+}
+
+entry_path() { printf '%s\n' "$1"; }
+
+entry_state() {
+    case $2 in
+        link)
+            [ -L "$1" ] && [ "$(readlink -n -- "$1" && printf .)" = "$link." ] && printf link;;
+        *)
+            [ ! -L "$1" ] && [ -f "$1" ] && [ "$(stat -c %a -- "$1")" = "$2" ] || return 1
+            digest=$(sha256sum < "$1") || return 1
+            printf '%s' "${digest%% *}";;
+    esac
+}
+
+receipt_entry() {
+    printf '%s' "${1%!}" | awk -v file="$2" '$2 == file { print $1; exit }'
+}
+
+verify_owned() {
+    recorded=$(receipt_entry "$old_receipt" "$1")
+    mode=$2; [ "$mode" != desktop ] || mode=644
+    if [ -z "$recorded" ]; then
+        available "$1"
+    elif [ "$(entry_state "$root/$1" "$mode")" != "$recorded" ]; then
+        fail "Missing or changed Striker file: $root/$1"
+    fi
+}
+
+managed() {
+    public_path
+    public_directories
+    check_receipt=$(read_receipt "$receipt") || fail "Changed Striker receipt: $receipt"
+    [ "$check_receipt" = "$old_receipt" ] || fail "Changed Striker receipt: $receipt"
+    entries verify_owned
+}
+
+load_receipt() {
+    old_receipt=$(read_receipt "$receipt") || fail "Not a plain managed Striker receipt: $receipt"
+    printf '%s' "${old_receipt%!}" | awk -v names="$(entries entry_path)" \
+        -v rc="$lib/history-bash.rc" -v so="$lib/striker-history-bash.so" '
+        BEGIN { n = split(names, files, "\n"); for (i = 1; i <= n; i++) wanted[files[i]] = 1 }
+        NF != 2 || $0 != ($1 " " $2) || !($2 in wanted) || seen[$2]++ { exit 1 }
+        $2 == "bin/striker" { if ($1 != "link") exit 1; next }
+        length($1) != 64 || $1 ~ /[^0-9a-f]/ { exit 1 }
+        END {
+            if ((rc in seen) != (so in seen)) exit 1
+            for (file in wanted) if (!(file in seen) && file != rc && file != so) exit 1
+        }
+    ' || fail "Incomplete or invalid Striker receipt: $receipt"
+}
+
+stable_version() {
+    printf '%s\n' "$1" | awk '
+        NR != 1 || !/^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$/ { exit 1 }
+        { sub(/^v/, ""); version = $0 }
+        END { if (!length(version)) exit 1; print version }
+    '
+}
+
+version_order() {
+    awk -v left="$1" -v right="$2" 'BEGIN {
+        nl = split(left, l, "."); nr = split(right, r, ".")
+        for (i = 1; i <= 3; i++) {
+            a = (i <= nl ? l[i] : "0"); b = (i <= nr ? r[i] : "0")
+            if (length(a) != length(b)) { print (length(a) > length(b) ? 1 : -1); exit }
+            if ("v" a != "v" b) { print ("v" a > "v" b ? 1 : -1); exit }
+        }
+        print 0
+    }'
+}
+
+binary_version() {
+    version_line=$({ if "$1" --version; then printf '!'; else printf '?'; fi; } | tr -c 'a-zA-Z0-9. !\n' '?')
+    case $version_line in 'Striker '*!) version_line=${version_line%!};; *) return 1;; esac
+    version_line=${version_line%'
+'}
+    stable_version "${version_line#Striker }"
+}
+
+latest_release() {
+    response=$({
+        if curl -q --fail --silent --show-error --head --max-time 15 --proto '=https' \
+            --output /dev/null --write-out '%{http_code} %{redirect_url}' -- "$releases/latest"; then printf '!'; else printf '?'; fi
+    } | tr -c 'a-zA-Z0-9. /:!\n-' '?')
+    case $response in *!) response=${response%!};; *) fail 'Could not check the latest stable Striker release';; esac
+    case $response in
+        "302 $releases/tag/"*) tag=${response#"302 $releases/tag/"};;
+        *) fail 'Unexpected latest Striker release redirect';;
+    esac
+    latest=$(stable_version "$tag") || fail 'Latest Striker release does not have a stable version tag'
+}
+
+save_entry() {
+    [ "$2" != link ] || return 0
+    if [ -e "$root/$1" ]; then ln -PT -- "$root/$1" "$tx/old/$1"; fi
+}
+
+replace_entry() {
+    [ "$2" != link ] || return 0
+    public_directories
+    if [ -e "$tx/old/$1" ]; then
+        [ ! -L "$root/$1" ] && [ "$root/$1" -ef "$tx/old/$1" ] || fail "Changed during update: $root/$1"
+        if [ "$1" = "$manifest" ]; then
+            check_receipt=$(read_receipt "$receipt") || fail "Changed during update: $receipt"
+            [ "$check_receipt" = "$old_receipt" ] || fail "Changed during update: $receipt"
+        else
+            verify_owned "$1" "$2"
+        fi
+        ln -T -- "$tx/new/$1" "$tx/replace"
+        mv -fT -- "$tx/replace" "$root/$1"
+    else
+        ln -T -- "$tx/new/$1" "$root/$1"
+    fi
+}
+
+restore_entry() {
+    [ "$2" != link ] || return 0
+    live=$root/$1
+    backup=$tx/old/$1
+    if [ ! -L "$live" ] && [ "$live" -ef "$backup" ]; then return 0; fi
+    if [ ! -e "$backup" ] && [ ! -e "$live" ] && [ ! -L "$live" ]; then return 0; fi
+    if [ ! -L "$live" ] && [ "$live" -ef "$tx/new/$1" ]; then
+        if [ "$1" = "$manifest" ]; then
+            check_receipt=$(read_receipt "$live") || return 1
+            [ "$check_receipt" = "$new_receipt" ] || return 1
+        else
+            mode=$2; [ "$mode" != desktop ] || mode=644
+            actual=$(entry_state "$live" "$mode") || return 1
+            [ "$actual" = "$(receipt_entry "$new_receipt" "$1")" ] || return 1
+        fi
+        if [ -e "$backup" ]; then mv -fT -- "$backup" "$live"; else rm -- "$live"; fi
+    else
+        return 1
+    fi
+}
+
+rollback_entry() { restore_entry "$@" || recovery=1; }
+
+cleanup() {
+    status=$?
+    trap - EXIT
+    trap '' HUP INT TERM
+    if [ "${committing-}" = yes ]; then
+        recovery=0
+        if (public_directories); then
+            entries rollback_entry
+            rollback_entry "$manifest" 644
+        else
+            recovery=1
+        fi
+        if [ "$recovery" -ne 0 ]; then
+            printf 'Could not fully restore Striker; recovery files kept in %s\n' "$tx" >&2
+            tx=
+            status=1
+        fi
+    fi
+    if [ -n "${tx-}" ]; then rm -rf -- "$tx" || status=1; fi
+    rm -rf -- "$work" || status=1
+    exit "$status"
+}
+
+replace_install() {
+    managed
+    tx=$(mktemp -d -- "$root/.striker-update.XXXXXXXX")
+    (
+        root=$tx/new
+        target=$root
+        receipt=$root/$manifest
+        install_files
+    )
+    new_receipt=$(read_receipt "$tx/new/$manifest")
+    staged=$(binary_version "$tx/new/$lib/striker") || fail 'Update archive has an unknown Striker version'
+    [ "$(version_order "$staged" "$latest")" = 0 ] || fail 'Update archive version does not match the stable release tag'
+    (
+        root=$tx/new
+        [ "$(read_receipt "$root/$manifest")" = "$new_receipt" ] || fail 'Staged Striker receipt changed'
+        old_receipt=$new_receipt
+        entries verify_owned
+    )
+    managed
+    (root=$tx/old; directories mkdir_directory)
+    entries save_entry
+    save_entry "$manifest" 644
+    managed
+    committing=yes
+    entries replace_entry
+    replace_entry "$manifest" 644
+    committing=no
+}
+
+public_platform() {
+    uid=$(id -u)
+    [ "$uid" != 0 ] || fail 'Run the installer as an unprivileged user'
+    platform=$(uname -sm)
+    [ "$platform" = 'Linux x86_64' ] || fail 'This release requires Linux x86_64'
+}
+
+update() {
+    printf 'Found Striker at %s\n' "$root/bin/striker"
+    load_receipt
+    managed
+    public_platform
+    current=$(binary_version "$root/$lib/striker") || fail 'Installed Striker version is unknown or not stable; leaving it unchanged'
+    printf 'Installed Striker version: %s\n' "$current"
+    latest_release
+    if [ "$(version_order "$latest" "$current")" != 1 ]; then
+        printf 'No update: latest stable Striker is %s\n' "$latest"
+        return
+    fi
+    printf 'Update Striker from %s to %s:\n' "$current" "$latest"
+    entries preview
+    preview "$manifest"
+    printf '%s' 'update ? [y/N] '
+    confirm update 2>/dev/null < /dev/tty || fail 'Update not confirmed'
+    managed
+    url=$releases/download/$tag/$asset
+    fetch_payload
+    replace_install
+    printf 'Updated Striker to %s\n' "$latest"
+}
+
 main() {
     if [ "$#" -gt 0 ]; then
         case $0 in install.sh|*/install.sh) ;; *) fail 'Local modes require an install.sh file';; esac
@@ -217,14 +463,17 @@ main() {
     fi
     unset PREFIX DESTDIR
     install_root
+    public_path
+    public_directories
+    if [ -e "$receipt" ] || [ -L "$receipt" ]; then update; return; fi
+    preflight
     entries preview
     preview "$manifest"
     printf '%s' 'install ? [Y/n] '
-    confirm 2>/dev/null < /dev/tty || fail 'Installation not confirmed'
-    uid=$(id -u)
-    [ "$uid" != 0 ] || fail 'Run the installer as an unprivileged user'
-    platform=$(uname -sm)
-    [ "$platform" = 'Linux x86_64' ] || fail 'This release requires Linux x86_64'
+    confirm install 2>/dev/null < /dev/tty || fail 'Installation not confirmed'
+    public_platform
+    public_path
+    public_directories
     preflight
     fetch_payload
     install_files
